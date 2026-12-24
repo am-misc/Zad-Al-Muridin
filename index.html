@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ms" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zad Al-Muridin · Wirid Harian</title>
+<meta name="description" content="Himpunan wirid dan zikir harian — Muhammad Aiman Ghazali">
+<meta name="theme-color" content="#0f1613" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zad Al-Muridin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" href="fonts/noto-naskh-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/amiri-quran-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+<aside id="side" aria-label="Kandungan">
+  <div class="brand">
+    <img class="logo" src="icons/icon.svg" alt="" width="44" height="44">
+    <div>
+      <b>Zad Al-Muridin</b>
+      <small lang="ar" dir="rtl">زَادُ الْمُرِيدِينَ</small>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <svg class="s-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Cari bahagian..." autocomplete="off" aria-label="Cari bahagian">
+  </div>
+
+  <nav id="nav"></nav>
+
+  <div class="legend">
+    <span><i class="dot q"></i> Al-Quran <em class="ar-q" lang="ar">قرآن</em></span>
+    <span><i class="dot a"></i> Doa &amp; Zikir <em class="ar-a" lang="ar">دعاء</em></span>
+  </div>
+</aside>
+<div id="scrim" aria-hidden="true"></div>
+
+<header id="top">
+  <button id="menu" aria-label="Buka menu kandungan"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <h1 id="title">Zad Al-Muridin</h1>
+  <div class="tools">
+    <button id="fdn" aria-label="Kecilkan saiz tulisan" title="Kecilkan tulisan">A<small>−</small></button>
+    <button id="fup" aria-label="Besarkan saiz tulisan" title="Besarkan tulisan">A<small>+</small></button>
+    <button id="theme" aria-label="Tukar tema gelap / cerah" title="Tukar tema"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <article id="content" tabindex="-1"></article>
+  <footer id="pager"></footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
