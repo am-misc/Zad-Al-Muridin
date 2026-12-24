@@ -50,6 +50,7 @@
   <div class="tools">
     <button id="fdn" aria-label="Kecilkan saiz tulisan" title="Kecilkan tulisan">A<small>−</small></button>
     <button id="fup" aria-label="Besarkan saiz tulisan" title="Besarkan tulisan">A<small>+</small></button>
+    <button id="edit-btn" aria-label="Mod Sunting" title="Mod Sunting (Edit Mode)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
     <button id="theme" aria-label="Tukar tema gelap / cerah" title="Tukar tema"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
   </div>
 </header>
@@ -58,6 +59,38 @@
   <article id="content" tabindex="-1"></article>
   <footer id="pager"></footer>
 </main>
+
+<div id="edit-bar" hidden aria-label="Edit toolbar">
+  <span id="edit-status">Edit mode · 0 changes</span>
+  <div class="eb-acts">
+    <button id="eb-reset" type="button" title="Buang draf tempatan">Reset</button>
+    <button id="eb-export" type="button">Export JSON</button>
+    <button id="eb-gh" type="button" class="pri">Save to GitHub</button>
+  </div>
+</div>
+
+<div id="gh-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gh-title">
+  <div class="gh-card">
+    <div class="gh-head">
+      <h3 id="gh-title">Save to GitHub</h3>
+      <button id="gh-close" type="button" aria-label="Tutup">×</button>
+    </div>
+    <p class="gh-note">Token disimpan dalam pelayar anda sahaja (<code>localStorage</code>) untuk commit terus ke <code>am-misc/Zad-Al-Muridin</code>.</p>
+    <label>Repository
+      <input id="gh-repo" type="text" value="am-misc/Zad-Al-Muridin">
+    </label>
+    <label>Personal Access Token (<code>repo</code> / Contents read &amp; write)
+      <input id="gh-token" type="password" placeholder="ghp_... atau github_pat_...">
+    </label>
+    <label>Commit message
+      <input id="gh-msg" type="text" value="Edit text & tashkeel via Edit Mode">
+    </label>
+    <div class="gh-acts">
+      <button id="gh-clear-tok" type="button">Clear token</button>
+      <button id="gh-commit" type="button" class="pri">Commit &amp; Push</button>
+    </div>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>

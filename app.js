@@ -4,10 +4,14 @@
   const root = document.documentElement;
   const store = {
     get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del: k => { try { localStorage.removeItem(k); } catch {} }
   };
 
   let book, cur = 0, io;
+  let editMode = false, activeEd = -1, dirtyCount = 0;
+  const DRAFT_KEY = "zad_book_draft";
+  const GH_KEY = "zad_gh_cfg";
 
   // Toast helper
   const toastEl = document.createElement("div");
@@ -18,7 +22,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastT);
-    toastT = setTimeout(() => toastEl.classList.remove("show"), 1600);
+    toastT = setTimeout(() => toastEl.classList.remove("show"), 2000);
   };
 
   // Theme & Font size
@@ -67,22 +71,166 @@
   const copyIcon = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>`;
 
   function blockHtml(b, idx) {
+    if (editMode && idx === activeEd) {
+      return editorHtml(b, idx);
+    }
     if (b.t === "h2") {
-      return `<h3 class="h2 rv" id="sub-${idx}">${esc(b.x)}</h3>`;
+      return `<h3 class="h2 rv" id="sub-${idx}" data-bi="${idx}">${esc(b.x)}</h3>`;
     }
     if (b.t === "m") {
       const rep = extractRepeat(b.x);
       const pill = rep ? `<span class="rep">${rep}</span>` : "";
-      return `<p class="m rv">${b.n ? esc(b.n) + ". " : ""}${esc(b.x)}${pill}</p>`;
+      return `<p class="m rv" data-bi="${idx}">${b.n ? esc(b.n) + ". " : ""}${esc(b.x)}${pill}</p>`;
     }
     if (b.t === "q" || b.t === "a") {
       const num = b.n ? `<span class="num">${esc(b.n)}</span>` : "";
       const body = b.t === "q" ? formatQuran(b.x) : formatArabic(b.x);
       const mm = b.m ? `<span class="mm">${esc(b.m)}</span>` : "";
-      return `<div class="blk ${b.t} rv" lang="ar" dir="rtl" data-copy="${esc(b.x)}">${num}${body}${mm}<button class="cp" type="button" aria-label="Salin teks" title="Salin">${copyIcon}</button></div>`;
+      return `<div class="blk ${b.t} rv" lang="ar" dir="rtl" data-bi="${idx}" data-copy="${esc(b.x)}">${num}${body}${mm}<button class="cp" type="button" aria-label="Salin teks" title="Salin">${copyIcon}</button></div>`;
     }
     return "";
   }
+
+  function editorHtml(b, idx) {
+    const types = [
+      ["q", "Al-Quran"],
+      ["a", "Doa / Zikir"],
+      ["m", "Malay"],
+      ["h2", "Heading"]
+    ];
+    const btns = types.map(([t, lbl]) =>
+      `<button type="button" data-t="${t}" class="${b.t === t ? "on" : ""}">${lbl}</button>`
+    ).join("");
+    const pg = b.p ? `m.s. ${b.p}` : "";
+    return (
+      `<div class="ed-card" data-ed="${idx}">` +
+      `<div class="ed-top"><div class="ed-types">${btns}</div><span class="ed-pg">${pg}</span></div>` +
+      `<textarea class="ed-ta t-${b.t}" id="ed-ta">${esc(b.x)}</textarea>` +
+      `<div class="ed-acts">` +
+      `<div class="l"><button type="button" data-act="add">+ Below</button><button type="button" data-act="del" class="del">Delete</button></div>` +
+      `<div class="r"><button type="button" data-act="cancel">Cancel</button><button type="button" data-act="save" class="pri">Done</button></div>` +
+      `</div></div>`
+    );
+  }
+
+  function updateEditBar() {
+    $("#edit-bar").hidden = !editMode;
+    $("#edit-btn").classList.toggle("active", editMode);
+    document.body.classList.toggle("editing", editMode);
+    const lbl = dirtyCount === 1 ? "1 change" : `${dirtyCount} changes`;
+    $("#edit-status").textContent = dirtyCount > 0 ? `Edit mode · ${lbl} (draft saved)` : "Edit mode · Click any block to edit";
+  }
+
+  function saveDraft() {
+    dirtyCount++;
+    store.set(DRAFT_KEY, { book, dirtyCount });
+    updateEditBar();
+  }
+
+  function setEditMode(on) {
+    editMode = on;
+    activeEd = -1;
+    updateEditBar();
+    renderSection(false);
+    if (on) toast("Edit mode on — click any block");
+  }
+
+  $("#edit-btn").onclick = () => setEditMode(!editMode);
+
+  $("#eb-reset").onclick = () => {
+    if (!confirm("Buang semua draf tempatan dan muat semula dari server?")) return;
+    store.del(DRAFT_KEY);
+    dirtyCount = 0;
+    activeEd = -1;
+    fetch("data/book.json", { cache: "no-store" })
+      .then(r => r.json())
+      .then(b => { book = b; updateEditBar(); renderSection(false); toast("Draf dibuang"); });
+  };
+
+  $("#eb-export").onclick = () => {
+    const json = JSON.stringify(book, null, 2);
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "book.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast("book.json dimuat turun");
+  };
+
+  // GitHub Save Modal
+  const ghModal = $("#gh-modal");
+  const openGh = () => {
+    const cfg = store.get(GH_KEY, {});
+    if (cfg.repo) $("#gh-repo").value = cfg.repo;
+    if (cfg.token) $("#gh-token").value = cfg.token;
+    ghModal.hidden = false;
+  };
+  $("#eb-gh").onclick = openGh;
+  $("#gh-close").onclick = () => { ghModal.hidden = true; };
+  ghModal.onclick = e => { if (e.target === ghModal) ghModal.hidden = true; };
+  $("#gh-clear-tok").onclick = () => {
+    store.del(GH_KEY);
+    $("#gh-token").value = "";
+    toast("Token dipadam");
+  };
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  $("#gh-commit").onclick = async () => {
+    const repo = $("#gh-repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, "");
+    const token = $("#gh-token").value.trim();
+    const message = $("#gh-msg").value.trim() || "Edit text & tashkeel via Edit Mode";
+    if (!repo || !repo.includes("/")) return toast("Masukkan repo: owner/name");
+    if (!token) return toast("Masukkan Personal Access Token");
+
+    const btn = $("#gh-commit");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    try {
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/data/book.json`;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+      const getRes = await fetch(apiUrl, { headers, cache: "no-store" });
+      if (!getRes.ok) {
+        const err = await getRes.json().catch(() => ({}));
+        throw new Error(err.message || `GET gagal (${getRes.status})`);
+      }
+      const meta = await getRes.json();
+      const content = utf8ToBase64(JSON.stringify(book, null, 2) + "\n");
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ message, content, sha: meta.sha, branch: "main" })
+      });
+      if (!putRes.ok) {
+        const err = await putRes.json().catch(() => ({}));
+        throw new Error(err.message || `PUT gagal (${putRes.status})`);
+      }
+      store.set(GH_KEY, { repo, token });
+      store.del(DRAFT_KEY);
+      dirtyCount = 0;
+      updateEditBar();
+      ghModal.hidden = true;
+      toast("Berjaya disimpan ke GitHub!");
+    } catch (e) {
+      toast("Ralat: " + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Commit & Push";
+    }
+  };
 
   function renderNav(filter = "") {
     const f = filter.trim().toLowerCase();
@@ -116,22 +264,20 @@
     const a = e.target.closest("a");
     if (!a) return;
     e.preventDefault();
-    const i = +a.dataset.i;
-    const sub = a.dataset.sub;
-    go(i, true, sub);
+    go(+a.dataset.i, true, a.dataset.sub);
     toggle(false);
   };
 
   $("#q").addEventListener("input", e => renderNav(e.target.value));
 
-  function go(i, push = true, subId = "") {
-    cur = Math.max(0, Math.min(book.sections.length - 1, i));
+  function renderSection(animate = true) {
     const s = book.sections[cur];
     const c = $("#content");
-    c.classList.remove("fade");
-    void c.offsetWidth;
-    c.classList.add("fade");
-
+    if (animate) {
+      c.classList.remove("fade");
+      void c.offsetWidth;
+      c.classList.add("fade");
+    }
     const pgLabel = s.pages ? (s.pages[0] === s.pages[1] ? `m.s. ${s.pages[0]}` : `m.s. ${s.pages[0]}–${s.pages[1]}`) : "";
     c.innerHTML =
       `<div class="sec-h rv in">` +
@@ -140,10 +286,24 @@
       (s.arTitle ? `<p class="ar-title" lang="ar" dir="rtl">${esc(s.arTitle)}</p>` : "") +
       `</div>` +
       s.blocks.map((b, bi) => blockHtml(b, bi)).join("");
+    observe();
+    if (editMode && activeEd >= 0) {
+      const ta = $("#ed-ta");
+      if (ta) {
+        ta.focus();
+        ta.style.height = Math.max(110, ta.scrollHeight + 8) + "px";
+      }
+    }
+  }
+
+  function go(i, push = true, subId = "") {
+    cur = Math.max(0, Math.min(book.sections.length - 1, i));
+    activeEd = -1;
+    const s = book.sections[cur];
+    renderSection(true);
 
     $("#title").textContent = s.title;
     document.title = `${s.title} · Zad Al-Muridin`;
-
     renderNav($("#q").value);
     document.querySelector("#nav a.on")?.scrollIntoView({ block: "nearest" });
 
@@ -159,7 +319,6 @@
     }
     store.set("sec", s.id);
     if (push) history.replaceState(null, "", "#" + s.id);
-    observe();
   }
 
   $("#pager").onclick = e => {
@@ -167,17 +326,74 @@
     if (a) { e.preventDefault(); go(+a.dataset.i); }
   };
 
-  // Delegated copy handler
+  // Delegated click handler for Copy & Edit Mode
   $("#content").onclick = e => {
-    const btn = e.target.closest(".cp");
-    if (!btn) return;
-    const text = btn.closest(".blk")?.dataset.copy || "";
-    if (!text) return;
-    navigator.clipboard?.writeText(text).then(() => toast("Teks disalin")).catch(() => toast("Gagal menyalin"));
+    // Handle inline editor buttons
+    const edCard = e.target.closest(".ed-card");
+    if (edCard) {
+      const idx = +edCard.dataset.ed;
+      const b = book.sections[cur].blocks[idx];
+      const tBtn = e.target.closest(".ed-types button");
+      if (tBtn) {
+        b.t = tBtn.dataset.t;
+        edCard.querySelectorAll(".ed-types button").forEach(btn => btn.classList.toggle("on", btn === tBtn));
+        const ta = $("#ed-ta");
+        ta.className = `ed-ta t-${b.t}`;
+        return;
+      }
+      const actBtn = e.target.closest("[data-act]");
+      if (!actBtn) return;
+      const act = actBtn.dataset.act;
+      if (act === "cancel") {
+        activeEd = -1;
+        renderSection(false);
+      } else if (act === "save") {
+        b.x = $("#ed-ta").value.trim();
+        activeEd = -1;
+        saveDraft();
+        renderSection(false);
+      } else if (act === "del") {
+        if (confirm("Padam blok ini?")) {
+          book.sections[cur].blocks.splice(idx, 1);
+          activeEd = -1;
+          saveDraft();
+          renderSection(false);
+        }
+      } else if (act === "add") {
+        b.x = $("#ed-ta").value.trim();
+        const nb = { p: b.p, t: b.t, x: "" };
+        book.sections[cur].blocks.splice(idx + 1, 0, nb);
+        activeEd = idx + 1;
+        saveDraft();
+        renderSection(false);
+      }
+      return;
+    }
+
+    // Handle copy button
+    const cpBtn = e.target.closest(".cp");
+    if (cpBtn && !editMode) {
+      const text = cpBtn.closest(".blk")?.dataset.copy || "";
+      if (!text) return;
+      navigator.clipboard?.writeText(text).then(() => toast("Teks disalin")).catch(() => toast("Gagal menyalin"));
+      return;
+    }
+
+    // Open block editor in Edit Mode
+    if (editMode) {
+      const target = e.target.closest("[data-bi]");
+      if (!target) return;
+      activeEd = +target.dataset.bi;
+      renderSection(false);
+    }
   };
 
   function observe() {
     io?.disconnect();
+    if (editMode) {
+      document.querySelectorAll(".rv").forEach(el => el.classList.add("in"));
+      return;
+    }
     io = new IntersectionObserver(es => {
       es.forEach(e => {
         if (e.isIntersecting) {
@@ -201,17 +417,31 @@
   });
 
   addEventListener("keydown", e => {
-    if (document.activeElement?.id === "q") return;
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
     if (e.key === "ArrowRight") go(cur + 1);
     if (e.key === "ArrowLeft") go(cur - 1);
   });
 
+  const urlEdit = new URLSearchParams(location.search).get("edit") === "1";
+
   fetch("data/book.json")
     .then(r => r.json())
     .then(b => {
-      book = b;
-      let i = b.sections.findIndex(s => "#" + s.id === location.hash);
-      if (i < 0) i = Math.max(0, b.sections.findIndex(s => s.id === store.get("sec", "")));
+      const draft = store.get(DRAFT_KEY, null);
+      if (draft?.book?.sections) {
+        book = draft.book;
+        dirtyCount = draft.dirtyCount || 0;
+        if (dirtyCount > 0) toast(`Draf dimuatkan (${dirtyCount} changes)`);
+      } else {
+        book = b;
+      }
+      if (urlEdit) {
+        editMode = true;
+      }
+      updateEditBar();
+      let i = book.sections.findIndex(s => "#" + s.id === location.hash);
+      if (i < 0) i = Math.max(0, book.sections.findIndex(s => s.id === store.get("sec", "")));
       go(i, false);
     });
 

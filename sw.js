@@ -1,4 +1,4 @@
-const V = "wirid-v3";
+const V = "wirid-v4";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "manifest.webmanifest", "data/book.json",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
