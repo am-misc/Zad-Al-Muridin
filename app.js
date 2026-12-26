@@ -345,7 +345,14 @@
     go(i, false);
   };
   if (window.ZAD_BOOK) start(window.ZAD_BOOK);
-  else fetch("data/book.json").then(r => r.json()).then(start)
+  else fetch("data/book.json").then(r => r.json())
+    .then(async b => {
+      if (b.sections[0].items) return b;
+      // An older saved copy: clear it and fetch the current text
+      for (const k of await caches.keys()) await caches.delete(k);
+      return fetch("data/book.json", { cache: "reload" }).then(r => r.json());
+    })
+    .then(start)
     .catch(() => { $("#content").innerHTML = `<p class="note">Teks tidak dapat dimuatkan. Semak sambungan internet, kemudian muat semula halaman.</p>`; });
 
   if ("serviceWorker" in navigator && !window.ZAD_BOOK) {
