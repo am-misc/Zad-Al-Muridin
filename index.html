@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zad Al-Muridin · Wirid Harian</title>
 <meta name="description" content="Himpunan wirid dan zikir harian — Muhammad Aiman Ghazali">
-<meta name="theme-color" content="#0f1613" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#fbfcfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101c27" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -14,44 +14,32 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zad Al-Muridin">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preload" href="fonts/noto-naskh-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/scheherazade-new-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/amiri-quran-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+<a class="skip" href="#content">Terus ke bacaan</a>
 
 <aside id="side" aria-label="Kandungan">
   <div class="brand">
-    <img class="logo" src="icons/icon.svg" alt="" width="44" height="44">
-    <div>
-      <b>Zad Al-Muridin</b>
-      <small lang="ar" dir="rtl">زَادُ الْمُرِيدِينَ</small>
-    </div>
+    <p lang="ar" dir="rtl">زَادُ الْمُرِيدِينَ</p>
+    <b>Zad Al-Muridin</b>
+    <small>Himpunan wirid dan zikir harian</small>
   </div>
-
-  <div class="search-wrap">
-    <svg class="s-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Cari bahagian..." autocomplete="off" aria-label="Cari bahagian">
-  </div>
-
-  <nav id="nav"></nav>
-
-  <div class="legend">
-    <span><i class="dot q"></i> Al-Quran <em class="ar-q" lang="ar">قرآن</em></span>
-    <span><i class="dot a"></i> Doa &amp; Zikir <em class="ar-a" lang="ar">دعاء</em></span>
-  </div>
+  <input id="q" type="search" placeholder="Cari wirid, surah atau doa" autocomplete="off" aria-label="Cari wirid, surah atau doa">
+  <nav id="nav" aria-label="Bahagian"></nav>
 </aside>
 <div id="scrim" aria-hidden="true"></div>
 
 <header id="top">
-  <button id="menu" aria-label="Buka menu kandungan"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-  <h1 id="title">Zad Al-Muridin</h1>
+  <button id="menu" type="button" aria-label="Buka kandungan" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <p id="title">Zad Al-Muridin</p>
   <div class="tools">
-    <button id="fdn" aria-label="Kecilkan saiz tulisan" title="Kecilkan tulisan">A<small>−</small></button>
-    <button id="fup" aria-label="Besarkan saiz tulisan" title="Besarkan tulisan">A<small>+</small></button>
-    <button id="edit-btn" aria-label="Mod Sunting" title="Mod Sunting (Edit Mode)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-    <button id="theme" aria-label="Tukar tema gelap / cerah" title="Tukar tema"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <button id="fdn" type="button" aria-label="Kecilkan tulisan" title="Kecilkan tulisan">A−</button>
+    <button id="fup" type="button" aria-label="Besarkan tulisan" title="Besarkan tulisan">A+</button>
+    <button id="edit-btn" type="button" aria-label="Sunting teks" title="Sunting teks" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+    <button id="theme" type="button" aria-label="Tukar tema gelap atau cerah" title="Tukar tema"></button>
   </div>
 </header>
 
@@ -60,19 +48,19 @@
   <footer id="pager"></footer>
 </main>
 
-<div id="edit-bar" hidden aria-label="Edit toolbar">
-  <span id="edit-status">Edit mode · 0 changes</span>
+<div id="edit-bar" hidden aria-label="Alat suntingan">
+  <span id="edit-status">Mod sunting</span>
   <div class="eb-acts">
-    <button id="eb-reset" type="button" title="Buang draf tempatan">Reset</button>
-    <button id="eb-export" type="button">Export JSON</button>
-    <button id="eb-gh" type="button" class="pri">Save to GitHub</button>
+    <button id="eb-reset" type="button" title="Buang draf tempatan">Buang draf</button>
+    <button id="eb-export" type="button">Muat turun JSON</button>
+    <button id="eb-gh" type="button" class="pri">Simpan ke GitHub</button>
   </div>
 </div>
 
 <div id="gh-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gh-title">
   <div class="gh-card">
     <div class="gh-head">
-      <h3 id="gh-title">Save to GitHub</h3>
+      <h3 id="gh-title">Simpan ke GitHub</h3>
       <button id="gh-close" type="button" aria-label="Tutup">×</button>
     </div>
     <p class="gh-note">Token disimpan dalam pelayar anda sahaja (<code>localStorage</code>) untuk commit terus ke <code>am-misc/Zad-Al-Muridin</code>.</p>
@@ -86,8 +74,8 @@
       <input id="gh-msg" type="text" value="Edit text & tashkeel via Edit Mode">
     </label>
     <div class="gh-acts">
-      <button id="gh-clear-tok" type="button">Clear token</button>
-      <button id="gh-commit" type="button" class="pri">Commit &amp; Push</button>
+      <button id="gh-clear-tok" type="button">Padam token</button>
+      <button id="gh-commit" type="button" class="pri">Simpan</button>
     </div>
   </div>
 </div>

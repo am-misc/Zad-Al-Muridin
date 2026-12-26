@@ -1,12 +1,12 @@
-const V = "wirid-v4";
+const V = "wirid-v5";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "manifest.webmanifest", "data/book.json",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png",
   "fonts/amiri-quran-arabic-400-normal.woff2",
-  "fonts/noto-naskh-arabic-arabic-400-normal.woff2",
-  "fonts/noto-naskh-arabic-arabic-600-normal.woff2",
-  "fonts/inter-latin-400-normal.woff2",
-  "fonts/inter-latin-600-normal.woff2"
+  "fonts/scheherazade-new-arabic-400-normal.woff2",
+  "fonts/alegreya-sans-latin-400-normal.woff2",
+  "fonts/alegreya-sans-latin-500-normal.woff2",
+  "fonts/alegreya-sans-latin-700-normal.woff2"
 ];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
